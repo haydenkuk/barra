@@ -2,14 +2,51 @@ import tkinter as tk
 import pandas as pd
 
 class InputPanel:
-    def __init__(self, parent) -> None:
-        self.frame = tk.Frame(parent, width=700, height=500)
+    def __init__(self, parent:tk.Frame) -> None:
+        self.parent = parent
+        self.frame = tk.Frame(parent, width=parent.winfo_width())
         self.frame.pack(side=tk.LEFT, fill=tk.Y, expand=True)
-        self.cvs = tk.Canvas(self.frame, bg='white', width=700, height=500)
+        self.cvs = tk.Canvas(self.frame, bg='white', width=parent.winfo_width())
         self.cvs.pack(side=tk.LEFT, anchor='nw', fill=tk.Y, expand=True)
+    #     self.add_scrollbar()
+
+    # def add_scrollbar(self):
+    #     self.frame.config(width=self.parent.winfo_width())
+    #     self.cvs.config(scrollregion=self.cvs.bbox('all'))
+    #     self.cvs.config(width=self.frame.winfo_width())
+    #     self.frame.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, anchor='n')
+    #     self.cvs.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, anchor='n')
+    #     self.vbar = tk.Scrollbar(self.frame, orient=tk.VERTICAL, command=self.cvs.yview)
+    #     self.vbar.pack(side=tk.RIGHT, fill=tk.Y)
+    #     self.cvs.config(yscrollcommand=self.vbar.set)
+    #     self.cvs.bind('<Configure>', 
+    #     lambda e: self.cvs.configure(
+    #         scrollregion=self.cvs.bbox('all')
+    #     ))
+    #     self.window = tk.Frame(self.cvs)
+    #     self.cvs.create_window((0,0), window=self.window, anchor='nw')
+    #     self.window.config(width=self.parent.winfo_width())
+    
+    def update_height(self):
+        self.vbar.destroy()
+        self.window.destroy()
+        self.frame.config(height=5000)
+        self.cvs.config(height=5000)
+        self.vbar = tk.Scrollbar(self.frame, orient=tk.VERTICAL, command=self.cvs.yview)
+        self.vbar.pack(side=tk.RIGHT, fill=tk.Y)
+        self.cvs.config(yscrollcommand=self.vbar.set)
+        self.cvs.bind('<Configure>', 
+        lambda e: self.cvs.configure(
+            scrollregion=self.cvs.bbox('all')
+        ))
+        self.window = tk.Frame(self.cvs)
+        self.cvs.create_window((0,0), window=self.window, anchor='nw')
+        self.window.config(width=self.frame.winfo_width())
+        
+
     
 class InputLine:
-    def __init__(self, parent, cats:dict, packet:dict, datetimes):
+    def __init__(self, parent, cats:dict, packet:dict, datetimes:dict):
         self.frame = tk.Frame(parent, width=650, height=160, bg='white')
         self.frame.pack(side=tk.TOP, padx=2, pady=2)
         self.canvas = tk.Canvas(self.frame, width=650, height=80, bg='grey')
@@ -17,7 +54,7 @@ class InputLine:
         self.packet = packet
         CatListener(parent=self.canvas, cats=cats, packet=self.packet)
         self.get_keyword_input()
-        DateCont(parent=self.canvas, packet=self.packet, datetimes=datetimes)
+        DateCont(parent=self.frame, packet=self.packet, datetimes=datetimes)
     
     def get_keyword_input(self):
         self.frame_line_input = tk.Frame(self.frame, width=650, height=20, bg='white')
@@ -43,37 +80,43 @@ class DateCont:
         self.frame.pack(side=tk.TOP)
         self.packet = packet
         self.datetimes = datetimes
+        self.date_input_canvas = []
         self.create_start_end()
 
     def create_start_end(self):
         types = ['start', 'end']
-        for type in types:
-            self.get_datetime_set(type=type)
+        for typ in types:
+            canvas = self.get_datetime_set(typ=typ)
+            self.date_input_canvas.append(canvas)
     
-    def get_datetime_set(self, type:str):
+    def get_datetime_set(self, typ:str):
         # type = start or end
         canvas = tk.Canvas(self.frame, width=650, height=40, bg='white')
-        label = tk.Label(canvas, text=type)
-        year_var = tk.StringVar()
-        year_var.trace('w', lambda: self.read_time_val(year_var, type, 'year'))
-        year_input = tk.OptionMenu(canvas, year_var, *self.datetimes['year'])
-        month_var = tk.StringVar()
-        month_var.trace('w', lambda: self.read_time_val(month_var, type, 'month'))
-        month_input = tk.OptionMenu(canvas, month_var, *self.datetimes['month'])
-        day_var = tk.StringVar()
-        day_var.trace('w', lambda: self.read_time_val(day_var, type, 'day'))
-        day_input = tk.OptionMenu(canvas, day_var, *self.datetimes['day'])
-        canvas.pack(side=tk.TOP, expand=True, anchor='n', fill=tk.X)
-        label.pack(side=tk.LEFT, padx=1, pady=1)
-        year_input.pack(side=tk.LEFT, padx=1, pady=1)
-        month_input.pack(side=tk.LEFT, padx=1, pady=1)
-        day_input.pack(side=tk.LEFT, padx=1, pady=1)
-
+        canvas.pack(side=tk.TOP, expand=True, fill=tk.X)
+        segs = ['year', 'month', 'day']
+        label = tk.Label(canvas, text=typ)
+        label.pack(side=tk.LEFT, fill=tk.X, expand=True)
+        for seg in segs:
+            DateSegment(canvas, self.packet, self.datetimes[seg], typ, seg)
+        
         return canvas
-    
-    def read_time_val(self, str_var:tk.StringVar, type:str, segment:str):
-        self.packet[type][segment] = str_var.get()
 
+class DateSegment:
+    
+    def __init__(self, canvas, packet:dict, datetimes:list, typ:str, seg:str):
+        self.str_var = tk.StringVar()
+        self.packet = packet
+        self.typ = typ
+        self.datetimes = datetimes
+        self.seg = seg
+        self.str_var.trace('w', self.read_time_val)
+        self.option_menu = tk.OptionMenu(canvas, self.str_var, *self.datetimes)
+        self.option_menu.pack(side=tk.LEFT, fill=tk.X, expand=True)
+
+    def read_time_val(self, *args):
+        self.packet[self.typ][self.seg] = self.str_var.get()
+        print(self.packet)
+        
     
 class CatListener:
     def __init__(self, parent, cats:dict, packet:dict) -> None:

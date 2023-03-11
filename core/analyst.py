@@ -15,6 +15,7 @@ import traceback
 from tkinter import filedialog
 import openpyxl
 import xlrd
+from datetime import datetime
 
 mpl.rcParams['font.family'] = 'Malgun Gothic'
 mpl.rcParams['font.size'] = 7
@@ -43,6 +44,7 @@ class Analyst:
     def __init__(self) -> None:
         self.path_db = 'db/db.xlsx'
         self.read_data()
+        pd.to_datetime(self.db['주문일자'])
         self.extract_dates()
     
     def read_data(self):
@@ -50,11 +52,19 @@ class Analyst:
         self.db = pd.read_excel(file_path, header=0, sheet_name='db')
     
     def extract_dates(self):
+        year = sorted(list(self.db['year'].unique()))
+        month = sorted(list(self.db['month'].unique()))
+        day = sorted(list(self.db['day'].unique()))
+
         self.datetimes = {
-            'year': list(self.db['year'].unique()).sort(),
-            'month': list(self.db['month'].unique()).sort(),
-            'day': list(self.db['day'].unique()).sort()
+            'year': year,
+            'month': month,
+            'day': day
         }
+
+        print(year)
+        print(month)
+        print(day)
 
     def plot_analytics(self, canvas:tk.Canvas, packet:dict, row_idx:int, col_idx:int) -> pd.DataFrame:
         pck = self.get_sub_db(packet)
@@ -131,20 +141,50 @@ class Analyst:
         for i in range(1, stop_level):
             cat_key = f'cat{i}'
             sub_db = sub_db[sub_db[cat_key] == input[cat_key]]
-        keywords = str(input['keywords']).replace("['", '').replace("']", '').replace(r'\s', '').split(',')
+        keywords = str(input['keywords']).replace("['", '').replace("']", '').replace(r'\s', '').replace("'", '')
+        keywords = keywords.split(',')
+        if len(keywords) > 0:
+            for i in range(0, len(keywords)):
+                keywords[i].strip()
         print(f'keywords after split:{keywords}')
         keywords = list(filter(None, keywords))
         print(f'keywords:{keywords}, {len(keywords)}')
         output_arr = []
+
+        empty_dates = 0
+        start_date = None
+        end_date = None
+        start_vars = []
+        end_vars = []
+        packet_start_date = input['start']
+        packet_end_date = input['end']
+
+        for k in packet_start_date.keys():
+            if (packet_end_date[k] == '' or packet_end_date [k] == None) and (packet_start_date[k] == '' or packet_start_date[k] == None):
+                empty_dates = 1
+                break
+            else:
+                start_vars.append(int(packet_start_date[k]))
+                end_vars.append(int(packet_end_date[k]))
         
+        if empty_dates == 0:
+            start_date = datetime(start_vars[0], start_vars[1], start_vars[2])
+            end_date = datetime(end_vars[0], end_vars[1], end_vars[2])
+            sub_db = sub_db.loc[(sub_db['주문일자'] >= start_date) & (sub_db['주문일자'] <= end_date)]
+            print(start_date, end_date)
+            print(sub_db)
+                    
         try:
             if len(keywords) > 0:
                 print('len(keywords) > 0')
                 for index, row in sub_db.iterrows():
                     item_name = row['상품명']
+                    keyword_score = 0
                     for kw in keywords:
-                        if kw in item_name:
-                            output_arr.append(row.values)
+                        if kw.strip() in item_name:
+                            keyword_score += 1
+                    if len(keywords) == keyword_score:
+                        output_arr.append(row.values)
                 output_db = pd.DataFrame(data=output_arr, columns=list(sub_db.columns))
                 level_data = {
                     'stop': f'cat{stop_level}',

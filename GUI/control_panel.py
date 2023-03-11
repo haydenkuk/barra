@@ -22,7 +22,7 @@ class ControlPanel:
         self.search = SearchCont(self.canvas, self, self.analyst)
 
     def load_line_cont(self):
-        self.line_cont = LineCont(self.canvas, self.inst.cvs, self.dict_cats, self.ports, self.line_instances, self.analyst.datetimes)
+        self.line_cont = LineCont(self.canvas, self.inst, self.dict_cats, self.ports, self.line_instances, self.analyst.datetimes)
 
     def attach_new_instance(self):
         self.inst = InputPanel(self.frame)
@@ -45,6 +45,7 @@ class ControlPanel:
         ]
 
 class SearchCont:
+    
     def __init__(self, parent, target_instance:ControlPanel, analyst:Analyst) -> None:
         self.frame = tk.Frame(parent, width=200, height=80, bg='orange')
         self.frame.pack(side=tk.TOP, anchor='n', expand=False, padx=2, pady=2)
@@ -76,13 +77,13 @@ class LineCont:
         self.button_plus = tk.Button(self.frame, text='+', width=3, height=2, bg='orange', command=lambda: self.add_input_line(target_instance, ports=ports, line_instances=line_instances))
         self.button_plus.pack(side=tk.RIGHT, padx=2, pady=2)        
 
-    def remove_input_line(self, target_parent:tk.Canvas, ports:list, line_instances:list):
+    def remove_input_line(self, target_parent:InputPanel, ports:list, line_instances:list):
         print(f'Removed a line from {target_parent}')
-        target_parent.winfo_children()[-1].destroy()
+        target_parent.cvs.winfo_children()[-1].destroy()
         ports.pop()
         line_instances.pop()
 
-    def add_input_line(self, target_parent:tk.Canvas, ports:list, line_instances:list):
+    def add_input_line(self, target_parent:InputPanel, ports:list, line_instances:list):
         print(f'Added a line to {target_parent}')
         packet = {
             'cat1': '',
@@ -101,6 +102,6 @@ class LineCont:
                 'day': '',
             }
         }
-        line_instances.append(InputLine(target_parent, self.dict_cats, packet, self.datetimes))
+        line_instances.append(InputLine(target_parent.cvs, self.dict_cats, packet, self.datetimes))
         ports.append(packet)
         

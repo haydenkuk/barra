@@ -42,6 +42,8 @@ class ProcMain:
         max_col = 2
         self.add_scrollbar()
         for packet in self.packets:
+            start_date = str(packet['start']['year'] + packet['start']['month'] + packet['start']['day'])
+            end_date = str(packet['end']['year'] + packet['end']['month'] + packet['end']['day'])
             try:
                 data = self.analyst.plot_analytics(self.graph_window, packet, row_idx, col_idx)
                 if ((col_idx+1)%max_col) == 0:
@@ -52,7 +54,7 @@ class ProcMain:
             except:
                 print(f'{packet}:', traceback.format_exc())
                 pass
-            key = f"{packet['cat1']}-{packet['cat2']}-{packet['cat3']}-{packet['cat4']}".replace('/', '&')
+            key = f"{packet['cat1']}-{packet['cat2']}-{packet['cat3']}-{packet['cat4']} {start_date}-{end_date}".replace('/', '&')
             self.spreadsheet_data[key] = data
     
     def download_spreadsheet(self):
@@ -103,9 +105,6 @@ class ProcMain:
 
     def load_screen(self):
         self.loading_screen = tk.Toplevel(self.root, bg='white')
-        # logo = tk.PhotoImage(file='C:\\Projects\\barra\\img\\bringko.png')
-        # label_logo = tk.Label(self.loading_screen, image=logo)
-        # label_logo.pack()
         loading_label = tk.Label(self.loading_screen, text='Loading.......', bg='white', font=('Arial', 50), fg='black')
         loading_label.place(anchor=tk.CENTER, relx=0.5, rely=0.5)
         self.loading_screen.state('zoomed')

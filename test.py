@@ -17,12 +17,11 @@ import openpyxl
 import xlrd
 
 def run_test():
-    file_path = filedialog.askopenfilename()
+    # file_path = filedialog.askopenfilename()
+    file_path = 'C:\Projects\\barra\\db\\test_data.xlsx'
     db = pd.read_excel(file_path, header=0, sheet_name='db')
-    db['year'] = pd.DatetimeIndex(db['주문일자']).year
-    db['day'] = pd.DatetimeIndex(db['주문일자']).day
-    
-    db.to_excel(file_path, sheet_name='db', index=False)
+    print(list(db['year'].unique()))
+    print(sorted(list(db['month'].unique())))
     
 
 if __name__=='__main__':
