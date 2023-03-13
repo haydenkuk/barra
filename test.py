@@ -15,13 +15,10 @@ import traceback
 from tkinter import filedialog
 import openpyxl
 import xlrd
+from core.db_handler import DbHandler
 
 def run_test():
-    # file_path = filedialog.askopenfilename()
-    file_path = 'C:\Projects\\barra\\db\\test_data.xlsx'
-    db = pd.read_excel(file_path, header=0, sheet_name='db')
-    print(list(db['year'].unique()))
-    print(sorted(list(db['month'].unique())))
+    dh = DbHandler.merge_new_data()
     
 
 if __name__=='__main__':

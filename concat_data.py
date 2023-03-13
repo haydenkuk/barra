@@ -35,8 +35,6 @@ def run():
         df_out = pd.concat([df_out, r], ignore_index=True)
     
     df_out.to_excel('rawcat.xlsx', sheet_name='db', index=False)
-        
-    
 
 def append_cats(q:Queue, df_raw:pd.DataFrame, df_orig:pd.DataFrame):
     for index, row in df_raw.iterrows():

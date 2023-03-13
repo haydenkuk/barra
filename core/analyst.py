@@ -178,7 +178,7 @@ class Analyst:
             if len(keywords) > 0:
                 print('len(keywords) > 0')
                 for index, row in sub_db.iterrows():
-                    item_name = row['상품명']
+                    item_name = row['item_name']
                     keyword_score = 0
                     for kw in keywords:
                         if kw.strip() in item_name:
